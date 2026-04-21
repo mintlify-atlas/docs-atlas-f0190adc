@@ -1,0 +1,115 @@
+---
+title: "Troubleshoot the Sonoff eWeLink Home Assistant component"
+description: "Diagnose and fix login failures, missing entities, WebSocket errors, and grace period issues with the Sonoff eWeLink Home Assistant component."
+---
+
+When something goes wrong with the Sonoff eWeLink component, the Home Assistant logs are the best place to start. Open **Settings > System > Logs** and look for entries tagged with `custom_components.sonoff` or `sonoff`. Most issues produce a clear error message that points directly to the fix.
+
+<AccordionGroup>
+  <Accordion title="Login failed / Couldn't authenticate">
+    The component logs one of the following messages when login fails:
+
+    ```text
+    Login failed! try to change the api_region to 'cn' OR 'as'
+    ```
+
+    ```text
+    Couldn't authenticate using the provided credentials!
+    ```
+
+    **Steps to resolve:**
+
+    1. Confirm your `username` and `password` match what you use to log in to the eWeLink mobile app.
+    2. If you registered with a phone number that starts with `+86` (China) and your `api_region` is set to `eu` or `us`, the eWeLink API will reject the login. Change `api_region` to `cn` or `as` in `configuration.yaml` and restart Home Assistant.
+    3. If login still fails, try logging in to the eWeLink app on your phone to verify the credentials are valid.
+  </Accordion>
+
+  <Accordion title="'Found new region' warning in logs">
+    You may see a log entry like:
+
+    ```text
+    found new region: >>> eu <<< (you should change api_region option to this value)
+    ```
+
+    This means the eWeLink API auto-detected that your account belongs to a different region than the one you configured. The component will still work after auto-detection, but every startup and reconnection will include an extra redirect round-trip.
+
+    **Steps to resolve:**
+
+    Update `api_region` in your `configuration.yaml` to the value shown between `>>>` and `<<<` in the log message, then restart Home Assistant.
+  </Accordion>
+
+  <Accordion title="No entities appear after restart">
+    If Home Assistant restarts without creating any `switch.sonoff_*` or `sensor.sonoff_*` entities:
+
+    1. Check the HA logs for authentication errors — if login failed, no entities will be created. See the "Login failed" section above.
+    2. Verify your `configuration.yaml` syntax. YAML is sensitive to indentation and quoting. The `sonoff:` block must be at the top level with options indented by two spaces.
+    3. Confirm the component files are installed at the correct paths:
+
+    ```text
+    custom_components/
+    └── sonoff/
+        ├── __init__.py
+        ├── switch.py
+        └── sensor.py
+    ```
+
+    If any file is missing or in the wrong location, the component will not load.
+  </Accordion>
+
+  <Accordion title="Devices show as unavailable">
+    Devices appearing as unavailable in HA is expected behaviour during the grace period. The component temporarily pauses API polling to allow you or another user to stay logged in to the eWeLink mobile app.
+
+    **Steps to resolve:**
+
+    1. Wait for the grace period to expire. The default is 600 seconds (10 minutes). The component will re-login and devices will come back online automatically.
+    2. Check whether another active session exists — a family member's phone, an Alexa skill, or another integration may have triggered the grace period.
+    3. Adjust the `grace_period` option in `configuration.yaml` if the default duration is too long or too short for your setup.
+  </Accordion>
+
+  <Accordion title="WebSocket error in logs">
+    WebSocket errors in the logs are often transient and recover automatically. The component reconnects on every WebSocket close:
+
+    ```text
+    websocket error: <error message>
+    ```
+
+    **Steps to resolve:**
+
+    1. If the error appears once or infrequently, no action is needed — the component will reconnect on its own.
+    2. If WebSocket errors are persistent, check your internet connection and verify that the eWeLink servers are reachable.
+    3. Restart Home Assistant if the component does not reconnect after a network outage.
+  </Accordion>
+
+  <Accordion title="Sensor entities don't appear">
+    Sensor entities for power, temperature, humidity, and similar data are only created if the device included that data in the last cloud API response at startup.
+
+    **Steps to resolve:**
+
+    1. Restart Home Assistant to trigger a fresh device list fetch. Sensors are registered at startup, not dynamically.
+    2. Check the [compatibility list](/reference/compatibility) — not all devices expose sensor data. For example, the Sonoff Pow R2 on firmware 3.3.0 does not report sensor values.
+    3. Make sure the device is online and reporting data in the eWeLink app before restarting HA.
+  </Accordion>
+
+  <Accordion title="Being signed out of the eWeLink mobile app">
+    eWeLink allows only one active session at a time. When Home Assistant completes its grace period and re-logins, it invalidates the mobile session, signing you out of the app.
+
+    **Steps to resolve:**
+
+    1. Increase `grace_period` to give yourself more time in the mobile app before HA reclaims the session.
+    2. Use a two-account strategy: create a second eWeLink account, share your devices from the main account to the second account, and use the second account exclusively in Home Assistant. Your main account remains logged in on the mobile app at all times without conflict.
+  </Accordion>
+
+  <Accordion title="Firmware update stuck or failed">
+    The component's auto-relogin feature can interrupt the eWeLink OTA firmware update process, causing the update to stall or fail.
+
+    **Steps to resolve:**
+
+    1. Before starting a firmware update, completely disable the Sonoff component in Home Assistant — either comment out the `sonoff:` block in `configuration.yaml` or remove the component files, then restart HA.
+    2. Perform the firmware update through the eWeLink app with HA's component inactive.
+    3. Once the update completes and the device is back online, re-enable the component and restart Home Assistant.
+  </Accordion>
+</AccordionGroup>
+
+<Info>
+  If your device is new or not yet supported, use debug mode to capture a log of eWeLink messages and open an issue on GitHub. See the [compatibility page](/reference/compatibility) for step-by-step instructions on generating a debug log.
+</Info>

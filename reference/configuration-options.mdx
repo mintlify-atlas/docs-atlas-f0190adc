@@ -1,0 +1,100 @@
+---
+title: "Sonoff eWeLink component configuration options reference"
+description: "Complete reference for all sonoff component options in configuration.yaml: credentials, region, polling, grace period, entity naming, and debug."
+---
+
+This page is the complete reference for every option you can set in the `sonoff:` block of your `configuration.yaml`. All options except `username` and `password` are optional and have sensible defaults that work for most setups.
+
+## Full configuration example
+
+```yaml
+sonoff:
+  username: [email or phone number]
+  password: [password]
+  scan_interval: 60
+  grace_period: 600
+  api_region: 'eu'
+  entity_prefix: True
+  debug: False
+```
+
+## Options
+
+<ParamField path="username" type="string" required>
+  Your eWeLink account username. Accepts either an email address or an international phone number. If you use a phone number, include the country code prefix — for example, `+8612345678901`.
+
+  <Note>
+    The `email` option is deprecated and kept only for backward compatibility. Use `username` instead. It may be removed in a future version.
+  </Note>
+</ParamField>
+
+<ParamField path="password" type="string" required>
+  Your eWeLink account password.
+</ParamField>
+
+<ParamField path="scan_interval" type="integer" default="30">
+  How often (in seconds) Home Assistant polls the eWeLink API to refresh device states. The schema default is `30` seconds, but the component enforces a runtime minimum of **60** — any configured value below 60 is automatically raised to 60 and takes no effect.
+
+  Note that state changes you make directly through Home Assistant are reflected instantly via WebSocket. The scan interval only affects how quickly HA picks up changes made from the eWeLink app, Alexa, Google Home, or other external sources.
+</ParamField>
+
+<ParamField path="grace_period" type="integer" default="600">
+  Number of seconds to pause Home Assistant polling after the component detects a competing mobile session. eWeLink allows only one active session at a time, so when HA re-logins it signs out the mobile app. Setting a grace period gives you time to log in on your phone and make changes before HA reclaims the session.
+
+  After the grace period expires, the component performs an internal re-login, which invalidates the mobile session again.
+</ParamField>
+
+<ParamField path="api_region" type="string" default="eu">
+  The eWeLink API region your account is registered in. Valid values are `eu`, `us`, `as`, and `cn`. Specifying the correct region speeds up startup and reconnection after the grace period.
+
+  If you specify the wrong region, the component will auto-detect the correct one and log a warning telling you which value to use. Update `configuration.yaml` to the logged value to avoid the extra round-trip on every startup.
+</ParamField>
+
+<ParamField path="entity_prefix" type="boolean" default="True">
+  Controls whether entity IDs are prefixed with `sonoff_`.
+
+  - `True` (default): entities are named `switch.sonoff_<deviceid>`.
+  - `False`: entities are named `switch.<deviceid>`.
+
+  Set this to `False` only if you are migrating from the older `master` branch and need to preserve existing entity IDs to avoid breaking automations and dashboards.
+</ParamField>
+
+<ParamField path="debug" type="boolean" default="False">
+  When set to `True`, the component creates a `switch.sonoff_debug` entity. Toggling this switch on starts capturing raw eWeLink messages in the background; toggling it off generates a persistent notification containing the full log. Use this to produce a log for new device requests or bug reports.
+
+  <Warning>
+    Do not leave `debug: True` enabled during normal use. It increases internal polling to every 10 seconds and accumulates messages in memory.
+  </Warning>
+</ParamField>
+
+## Entity ID format
+
+The component constructs entity IDs deterministically based on the `entity_prefix` setting and the number of outlets the device has.
+
+**Single-outlet switches**
+
+```text
+switch.sonoff_<deviceid>   # entity_prefix: True
+switch.<deviceid>          # entity_prefix: False
+```
+
+**Multi-outlet switches** (e.g. Sonoff 4CH, Sonoff Dual)
+
+```text
+switch.sonoff_<deviceid>_1
+switch.sonoff_<deviceid>_2
+switch.sonoff_<deviceid>_3
+switch.sonoff_<deviceid>_4
+```
+
+**Sensors** (e.g. Sonoff Pow, Sonoff TH10/TH16)
+
+```text
+sensor.sonoff_<deviceid>_power
+sensor.sonoff_<deviceid>_current
+sensor.sonoff_<deviceid>_voltage
+sensor.sonoff_<deviceid>_temperature
+sensor.sonoff_<deviceid>_humidity
+```
+
+Sensor entity IDs always include the `sonoff_` prefix regardless of the `entity_prefix` setting.

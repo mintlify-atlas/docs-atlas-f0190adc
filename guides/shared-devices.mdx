@@ -1,0 +1,66 @@
+---
+title: "Use shared eWeLink devices and avoid session conflicts"
+description: "Control devices shared from another eWeLink account. Learn the two-account strategy to avoid session conflicts between HA and the mobile app."
+---
+
+Since November 2018, the component supports devices shared from another eWeLink account. If someone has shared a device with you — whether a family member, neighbor, or a second account you own — you can control it from HA exactly like a device registered to your own account.
+
+## How shared devices work in eWeLink
+
+The eWeLink platform allows a device owner to share their device with another account. The secondary account can then see and control the device through the app or, in this case, through HA. The device remains registered under the owner's `apikey`, but the secondary account receives a session that permits control commands.
+
+## How the component handles shared devices
+
+When the component sends a control command over WebSocket, it checks whether the device's `apikey` matches the currently logged-in user's `apikey`. If they differ, the device is owned by someone else and the payload must include a `selfApikey` field to identify the acting user:
+
+```python
+# this key is needed for a shared device
+if device['apikey'] != self.get_user_apikey():
+    payload['selfApikey'] = self.get_user_apikey()
+```
+
+For devices you own, the `selfApikey` field is omitted. For shared devices, the eWeLink server uses `selfApikey` to authorize the command while keeping the device registered to the original owner.
+
+## The two-account strategy
+
+The recommended production setup uses two eWeLink accounts to avoid session conflicts. eWeLink **only allows one active session per account** at a time. When HA performs its periodic re-login, it invalidates the mobile app session — and vice versa.
+
+<Steps>
+  <Step title="Create a second eWeLink account">
+    Register a new eWeLink account using a different email address or phone number. This account will be used exclusively by HA.
+  </Step>
+  <Step title="Share all devices to the secondary account">
+    Log into your primary eWeLink account on your phone. For each device, open its settings and share it with the secondary account's email or phone number.
+  </Step>
+  <Step title="Configure HA with the secondary account credentials">
+    In your `configuration.yaml`, use the secondary account's username and password:
+
+    ```yaml
+    sonoff:
+      username: secondary@example.com
+      password: your_secondary_password
+      api_region: eu
+    ```
+  </Step>
+  <Step title="Keep the primary account on your phone">
+    Log back into the primary account in the eWeLink mobile app. HA uses the secondary account, so the two sessions never conflict.
+  </Step>
+</Steps>
+
+## Benefits of this setup
+
+- No `grace_period` is needed — HA's auto-relogin no longer kicks you out of the mobile app.
+- Your primary account session remains stable for manual device control and firmware updates.
+- The debug log capture (when using `debug: True`) is scoped to only the devices shared with the secondary account.
+
+<Tip>
+This two-account strategy is the recommended setup for any production or daily-use Home Assistant installation with Sonoff devices.
+</Tip>
+
+## Devices shared to you by others
+
+The same mechanism works for devices shared to you by other people. If a neighbor or family member has shared their Sonoff device with your eWeLink account, configure HA with your account credentials and the device will appear automatically alongside your own devices.
+
+<Note>
+You can only control a shared device — you cannot change its settings, rename it, or update its firmware from the secondary account. Make those changes from the owner's account.
+</Note>

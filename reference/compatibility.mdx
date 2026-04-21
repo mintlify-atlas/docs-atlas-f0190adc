@@ -1,0 +1,81 @@
+---
+title: "Supported Sonoff and eWeLink device compatibility list"
+description: "Full compatibility list of Sonoff and eWeLink device models tested with this component, including firmware version support and per-model notes."
+---
+
+The table below lists every Sonoff and eWeLink device model that has been tested with this component. Each row shows whether the model is supported, which firmware versions have been confirmed working, and any device-specific notes you should be aware of before adding it to Home Assistant.
+
+To read the table: **yes** in the Supported column means the device is confirmed working. An empty cell in any firmware version column means support for that version is unknown. A **?** in the Supported column means the device has not been confirmed but may work.
+
+| Model | Supported | 1.6 | 1.8.1 | 2.6 | 2.6.1 | 2.7.0 | 2.7.1 | 3.0.0 | 3.0.1 | 3.3.0 | Remarks |
+|---|:---------:|:---:|:-----:|:---:|:-----:|:-----:|:-----:|:-----:|:-----:|:-----:|---|
+| Sonoff Basic | yes | yes | yes | yes | | | | yes | | | |
+| Sonoff Basic R3 | yes | | | | | | | | | yes | |
+| Sonoff Dual | yes | | | | | | | | | | |
+| Sonoff RF | yes | | | yes | yes | | | yes | | | |
+| Sonoff SC (retired) | | | | | | yes | | | | | hum/temp/dust/light/noise sensors |
+| Sonoff G1 | ? | | | | | | | | | | |
+| Sonoff 4CH Pro | yes | | | yes | | | yes | | yes | | |
+| Sonoff 4CH Pro R2 | yes | | | yes | | | | yes | yes | | |
+| Sonoff S20 | yes | | yes | | | | | yes | | | |
+| Sonoff S30 | yes | | | | | | | yes | | | |
+| Sonoff S31 | yes | | | | | | | | | | + power/current/voltage sensors |
+| Sonoff S26 (Euro) | yes | | | yes | | | | yes | | yes | version: Euro |
+| Sonoff T1 1C | yes | | | yes | | | | | | | |
+| Sonoff T1 EU 2C | yes | | | | | | yes | | | | |
+| Sonoff T1 UK 3C | yes | | | yes | | | yes | | | | |
+| Sonoff T1 US 3C | yes | | | | | | | | | | |
+| Sonoff TX 1C | yes | | | | | | | | | yes | |
+| Sonoff Pow | yes | | | | | | | | | | + power sensor |
+| Sonoff Pow R2 | yes | | | | | | | | | partial — NO sensors data! | + power/current/voltage sensors |
+| Sonoff TH10/TH16 | yes | | | | | | | | | | + temp/humidity sensors |
+| Sonoff iFan02 | yes | | | | | | | | | | creates 4 switches: 1 for the light and 3 for the various fan speeds |
+| Sonoff iFan03 | yes | | | | | | | | | | creates 4 switches: 1 for the light and 3 for the various fan speeds |
+| Sonoff HT-TH31 | ? | | | | | | | | | | |
+| Sonoff Slampher RF | yes | | | | | | yes | yes | yes | yes | |
+| Sonoff Mini | yes | | | | | | | yes | | yes | |
+| 3 Gang Generic Wall Switch | yes | | | yes | | | | | | yes | Manufacturer: pro-sw, Model: PS-15-ES (according to eWeLink app) |
+| 1 Gang Generic Wall Switch | yes | | | yes | | | | yes | | yes | Manufacturer: KingART, model: KING-N1 (according to eWeLink app), Chip: PSF-B85 (ESP8285) |
+| WHDTS WiFi Momentary Inching Relay | yes | | | | | | | | | | displayed as a switch button |
+| MHCOZY WiFi Wireless 5V/12V | yes | | | | | | | | | | |
+| Geekcreit 2 Channel AC 85V-250V | yes | | | | | | yes | | | | |
+| Smart Wi-Fi Outlet | yes | | | | | | | | | | |
+
+<Warning>
+The Sonoff Pow R2 on firmware **3.3.0** reports as partially supported — sensor data (power, current, voltage) is **not available** on this firmware version. The switch itself will function, but no sensor entities will be created.
+</Warning>
+
+<Tip>
+If your device is not in the list, try adding the component anyway — many eWeLink-compatible devices work without being explicitly tested. Use debug mode to capture a log of messages from the device, then open an issue on GitHub with that log to request support.
+</Tip>
+
+<AccordionGroup>
+  <Accordion title="My device isn't listed — what should I do?">
+    You can generate a debug log to help the maintainer add support for your device.
+
+    <Steps>
+      <Step title="Enable debug mode">
+        Add `debug: True` to your `sonoff:` block in `configuration.yaml` and restart Home Assistant.
+      </Step>
+      <Step title="Add the debug switch to your dashboard">
+        The `switch.sonoff_debug` entity does not appear automatically. Add it manually via **Developer Tools > Services**, or add it to a Lovelace card.
+      </Step>
+      <Step title="Start capturing">
+        Toggle `switch.sonoff_debug` **on**. Open the eWeLink app on your phone and change settings on the device you want to log — wait at least 10 seconds between each change.
+      </Step>
+      <Step title="Stop capturing">
+        Toggle `switch.sonoff_debug` **off**. A persistent notification will appear with the full log.
+      </Step>
+      <Step title="Copy the log">
+        Go to **Developer Tools > States** and find the `persistent_notification.notification` entity. Copy the full text from its attributes.
+      </Step>
+      <Step title="Open an issue">
+        Open a new issue on the GitHub repository and paste the copied log. Include your device model and firmware version.
+      </Step>
+    </Steps>
+
+    <Note>
+      For cleaner logs, share the device to a second eWeLink account and use that account in Home Assistant. This keeps your main account logged in on mobile and restricts the log to a single device.
+    </Note>
+  </Accordion>
+</AccordionGroup>

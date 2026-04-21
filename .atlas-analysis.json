@@ -1,0 +1,54 @@
+{
+  "projectType": "general",
+  "projectName": "HASS Sonoff eWeLink",
+  "projectDescription": "A Home Assistant custom component that integrates Sonoff/eWeLink smart devices using stock firmware and cloud connectivity via WebSocket.",
+  "theme": "palm",
+  "primaryColor": "#fb2554",
+  "lightColor": "#ec8cac",
+  "darkColor": "#e53107",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get Started",
+        "pages": ["introduction", "installation", "configuration"]
+      },
+      {
+        "group": "Guides",
+        "pages": ["guides/multi-switch-devices", "guides/sensors", "guides/shared-devices", "guides/debug"]
+      },
+      {
+        "group": "Reference",
+        "pages": ["reference/compatibility", "reference/configuration-options", "reference/troubleshooting"]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Controls Sonoff/eWeLink devices without custom firmware",
+    "Real-time state updates via WebSocket connection",
+    "Supports multi-outlet devices (2, 3, 4 channel switches)",
+    "Power, current, voltage, temperature, and humidity sensor integration",
+    "Grace period mechanism to allow mobile app coexistence",
+    "Multi-region API support (EU, US, AS, CN)",
+    "Debug log generation for new device support requests",
+    "Shared device support from secondary eWeLink accounts"
+  ],
+  "publicApiSurface": [
+    "sonoff: (configuration.yaml domain)",
+    "username / email (config option)",
+    "password (config option)",
+    "scan_interval (config option)",
+    "grace_period (config option)",
+    "api_region (config option)",
+    "entity_prefix (config option)",
+    "debug (config option)",
+    "switch.sonoff_<deviceid> (switch entity)",
+    "sensor.sonoff_<deviceid>_<sensor> (sensor entity)",
+    "switch.sonoff_debug (debug control switch)",
+    "sonoff_state (HA event for state changes)",
+    "Sonoff.get_devices()",
+    "Sonoff.get_device(deviceid)",
+    "Sonoff.get_outlets(device)",
+    "SonoffSwitch (switch platform entity)",
+    "SonoffSensor (sensor platform entity)"
+  ]
+}

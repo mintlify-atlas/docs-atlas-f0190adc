@@ -1,0 +1,86 @@
+---
+title: "Configure the Sonoff eWeLink component for Home Assistant"
+description: "Add your eWeLink credentials and optional settings to configuration.yaml. Covers username, password, API region, scan interval, and grace period."
+---
+
+All configuration for this component lives in your Home Assistant `configuration.yaml` file. There is no UI-based config flow. Add the `sonoff:` block, provide your credentials, and optionally tune the behaviour with the settings below. Restart Home Assistant after saving the file for changes to take effect.
+
+## Full configuration block
+
+```yaml
+sonoff:
+  username: [email or phone number]
+  password: [password]
+  scan_interval: 60
+  grace_period: 600
+  api_region: 'eu'
+  entity_prefix: True
+  debug: False
+```
+
+All keys under `sonoff:` other than `username` and `password` are optional.
+
+## Configuration options
+
+<ParamField path="sonoff.username" type="string" required>
+  Your eWeLink account login. Accepts either an email address or a phone number. Phone numbers must include the country code prefix (for example, `+8612345678901` for a Chinese number).
+</ParamField>
+
+<Info>
+  If you registered with a Chinese phone number (`+86...`), set `api_region` to `cn` or `as`. Using the `eu` or `us` region with a `+86` number will cause login to fail with a 400 or 404 error, and the component will log: `Login failed! try to change the api_region to 'cn' OR 'as'`.
+</Info>
+
+<ParamField path="sonoff.password" type="string" required>
+  Your eWeLink account password.
+</ParamField>
+
+<ParamField path="sonoff.scan_interval" type="number" default="30">
+  How often (in seconds) Home Assistant polls the eWeLink REST API to refresh device state. The schema default is `30` seconds, but the component enforces a runtime minimum of `60` — any value below `60` is automatically raised to `60`.
+
+  State changes made through the HA interface are applied instantly via WebSocket. The poll interval only affects state changes made from external sources (mobile app, Alexa, Google Home), which appear in HA within at most `scan_interval` seconds.
+</ParamField>
+
+<Warning>
+  Setting `scan_interval` below `60` has no effect — the component clamps it to `60` seconds automatically at runtime. The effective minimum is 60, regardless of what you configure.
+</Warning>
+
+<ParamField path="sonoff.grace_period" type="number" default="600">
+  Number of seconds during which Home Assistant pauses its polling loop, allowing you to log into the eWeLink mobile app. eWeLink only supports one active session at a time. When HA is running, it holds the active session, which prevents mobile app login. Setting a grace period gives you a window to use the app before HA re-authenticates and reclaims the session.
+</ParamField>
+
+<Warning>
+  During the grace period, any switch state changes made through the mobile app will not be reflected in Home Assistant until polling resumes. After the grace period expires, the component re-logs in and invalidates the mobile session.
+</Warning>
+
+<Tip>
+  To avoid session conflicts entirely, create a second eWeLink account and share your devices from your primary account to the second one. Use the second account's credentials in Home Assistant and keep your primary account for the mobile app. Both sessions can then remain active simultaneously.
+</Tip>
+
+<ParamField path="sonoff.api_region" type="string" default="eu">
+  The eWeLink API region to connect to. Accepted values are `eu`, `us`, `as`, and `cn`. The component sends authentication requests to `https://<api_region>-api.coolkit.cc:8080`.
+
+  If you specify the wrong region, the API responds with a redirect containing the correct region. The component detects this, switches to the correct region, and logs a warning message showing the value you should set:
+
+  ```text
+  found new region: >>> eu <<< (you should change api_region option to this value in configuration.yaml)
+  ```
+</ParamField>
+
+<ParamField path="sonoff.entity_prefix" type="boolean" default="True">
+  Controls whether entity IDs include the `sonoff_` prefix.
+
+  - `True` (default): entities are named `switch.sonoff_<deviceid>` and `sensor.sonoff_<deviceid>_<measurement>`
+  - `False`: entities are named `switch.<deviceid>` and `sensor.<deviceid>_<measurement>`
+
+  This option exists for compatibility between the older `master` branch and the `websocket` branch implementations. Leave it at `True` unless you have existing automations or dashboards that depend on the prefix-less naming.
+</ParamField>
+
+<ParamField path="sonoff.debug" type="boolean" default="False">
+  When `True`, the component creates a pseudo switch entity at `switch.sonoff_debug`. Toggling this switch on starts capturing all raw eWeLink WebSocket and API messages in the background. Toggling it off stops the capture and publishes the collected log as a persistent notification in Home Assistant.
+
+  Use this to generate a debug log when requesting support for a new device type. To view the log, go to **Developer tools → States** and find the `persistent_notification.notification` entity.
+
+  Do not leave `debug: True` enabled for normal day-to-day use, as it significantly increases logging volume and poll frequency (drops to 10-second intervals while active).
+
+  The `switch.sonoff_debug` entity does not appear automatically in the Lovelace UI. Add it manually or toggle it from **Developer tools → Services**.
+</ParamField>

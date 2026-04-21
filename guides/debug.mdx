@@ -1,0 +1,90 @@
+---
+title: "Generate debug logs to request new Sonoff device support"
+description: "Use the debug mode to capture eWeLink messages for unsupported devices. Follow the capture workflow to generate a log for issue reports."
+---
+
+When a Sonoff device is not recognized or behaves unexpectedly, the component's debug mode lets you capture the raw eWeLink WebSocket messages for that device. The captured log contains everything needed to add support for a new device or diagnose a bug — and it is the required input for opening a GitHub issue requesting new device support.
+
+## Prerequisites
+
+Enable debug mode in `configuration.yaml` and restart HA:
+
+```yaml
+sonoff:
+  username: your@email.com
+  password: yourpassword
+  debug: True
+```
+
+<Warning>
+Do **not** leave `debug: True` enabled for everyday use. Debug mode reduces the scan interval to 10 seconds and accumulates log data in memory. Enable it only while actively capturing a log, then disable it and restart HA.
+</Warning>
+
+## Capturing a debug log
+
+<Steps>
+  <Step title="Enable debug mode and restart HA">
+    Add `debug: True` to your `sonoff:` block in `configuration.yaml` and restart Home Assistant. The component creates a pseudo-switch entity called `switch.sonoff_debug` when debug mode is active.
+  </Step>
+  <Step title="Toggle switch.sonoff_debug ON">
+    The `switch.sonoff_debug` entity does not appear automatically in Lovelace. Toggle it on using **Developer Tools > Services**:
+
+    - Service: `switch.turn_on`
+    - Entity: `switch.sonoff_debug`
+
+    The capture starts silently in the background as soon as the switch is on.
+  </Step>
+  <Step title="Interact with your device in the eWeLink app">
+    Pick up your phone, open the eWeLink mobile app, and change the state of the device you want to capture. Wait **at least 10 seconds between each change** to ensure each message is recorded separately. Perform several on/off cycles or setting changes.
+  </Step>
+  <Step title="Toggle switch.sonoff_debug OFF">
+    Return to **Developer Tools > Services** and call `switch.turn_off` on `switch.sonoff_debug`. The component finalizes the log and creates a persistent notification.
+  </Step>
+  <Step title="Copy the log from Developer Tools > States">
+    Go to **Developer Tools > States** and find the entity `persistent_notification.notification`. The log is stored in its attributes and will be very long. Copy the full content.
+
+    To dismiss the notification afterward, open the main HA notifications panel and click **Dismiss**.
+  </Step>
+  <Step title="Paste the log into your GitHub issue">
+    Create a new issue at the repository's GitHub Issues page and paste the copied log. Include your device model, firmware version, and a description of the behavior.
+  </Step>
+</Steps>
+
+<Note>
+You can repeat the capture process as many times as needed. Dismiss the existing notification, toggle `switch.sonoff_debug` on again, interact with the device, and toggle it off to generate a fresh log.
+</Note>
+
+## What the debug log contains
+
+<AccordionGroup>
+  <Accordion title="What does the debug log contain?">
+    The debug log is a timestamped sequence of messages captured during your capture session. Each line has this format:
+
+    ```text
+    YYYY-MM-DD HH:MM:SS.mmm [type] {json payload}
+    ```
+
+    The `type` field indicates the message source:
+
+    - `D` — device list fetched from the eWeLink REST API at startup or on refresh
+    - `W` — WebSocket message received from the eWeLink server (device state updates)
+    - `S` — state command sent from HA to the eWeLink server
+    - `s` — internal entity state update applied by the component
+
+    The log automatically strips or hashes personally identifiable information before creating the notification:
+
+    - Phone numbers are replaced with `[hidden]`
+    - IP addresses are replaced with `[hidden]`
+    - MAC addresses are replaced with `xx:xx:xx:xx:xx:xx`
+    - UUIDs (API keys, IMEIs) are replaced with `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`
+    - Device IDs in the device list are replaced with their MD5 hash
+
+    Fields like `extra`, `sharedTo`, `settings`, `location`, `devicekey`, and `apikey` are removed entirely from device list entries.
+  </Accordion>
+</AccordionGroup>
+
+## Scope the capture to one device
+
+<Tip>
+Use the [two-account strategy](/guides/shared-devices) when capturing a debug log. Share only the target device to the secondary account used by HA. This keeps the log focused on a single device and prevents HA from invalidating your primary app session during the capture.
+</Tip>

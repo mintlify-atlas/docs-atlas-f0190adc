@@ -1,0 +1,58 @@
+---
+title: "HASS Sonoff eWeLink: Stock-firmware HA integration"
+description: "Control Sonoff and eWeLink smart devices in Home Assistant without flashing firmware. Uses the eWeLink cloud API and WebSocket for real-time updates."
+---
+
+This component lets you control Sonoff and eWeLink-compatible smart devices from Home Assistant while keeping the original stock firmware intact. Instead of flashing custom firmware, it authenticates with the eWeLink cloud API and maintains a persistent WebSocket connection for real-time state updates — so your devices remain usable from the eWeLink mobile app and Alexa or Google Home at the same time.
+
+## What you can do
+
+<CardGroup cols={2}>
+  <Card title="Control switches" icon="toggle-on">
+    Turn single-outlet devices like the Sonoff Basic, S20, S26, and Mini on and off directly from Home Assistant.
+  </Card>
+  <Card title="Multi-outlet devices" icon="plug">
+    Devices with multiple outlets — such as the Sonoff 4CH Pro or iFan02/iFan03 — are split into individual switch entities, one per outlet or fan speed.
+  </Card>
+  <Card title="Read sensor data" icon="chart-line">
+    Power monitoring devices (Sonoff Pow, S31) expose power, current, and voltage as sensor entities. The TH10/TH16 exposes temperature and humidity.
+  </Card>
+  <Card title="Real-time state sync" icon="bolt">
+    State changes made from the mobile app, Alexa, or Google Home are reflected in Home Assistant within the configured scan interval via WebSocket push.
+  </Card>
+</CardGroup>
+
+## How the component works
+
+When Home Assistant starts, the component runs through a fixed connection lifecycle:
+
+1. **Authentication** — The component sends your eWeLink credentials to the regional REST API endpoint (`https://<region>-api.coolkit.cc:8080/api/user/login`). If the region is wrong, the API returns the correct one and the component re-authenticates automatically, logging a warning with the correct value.
+
+2. **Device list retrieval** — After a successful login, the component fetches the full list of devices associated with your account. Both devices you own and devices shared to your account from another eWeLink account are included.
+
+3. **WebSocket connection** — The component queries the dispatch endpoint to find the correct WebSocket host for your region, then opens a persistent `wss://` connection. The connection is kept alive with a ping every 145 seconds (as specified by the server's first response). If the socket drops, the component re-initialises it automatically in a background daemon thread.
+
+4. **State updates** — Incoming WebSocket messages with an `update` action are parsed and immediately applied to the corresponding HA entity states, without waiting for the next poll cycle. Outgoing commands (turning a switch on or off) are also sent over this same WebSocket connection.
+
+5. **Polling** — On the interval defined by `scan_interval`, the component re-fetches the device list from the REST API to catch any changes that may have been missed. If the grace period is active, this poll is skipped and the cached device state is returned instead.
+
+## What you'll need
+
+- A running Home Assistant instance, version **0.88 or later**
+- An active **eWeLink account** (email or phone number login)
+- At least one Sonoff or eWeLink-compatible device on its **stock firmware** — no custom firmware required
+
+<Warning>
+  Completely deactivate the `sonoff` component in Home Assistant before performing a firmware update on any device. The component's auto-relogin behaviour can interrupt the update process before it completes.
+</Warning>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Copy the component files into your Home Assistant `custom_components` directory.
+  </Card>
+  <Card title="Configuration" icon="sliders" href="/configuration">
+    Add your eWeLink credentials and optional settings to `configuration.yaml`.
+  </Card>
+</CardGroup>

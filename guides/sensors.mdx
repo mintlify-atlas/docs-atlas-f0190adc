@@ -1,0 +1,73 @@
+---
+title: "Sonoff power and climate sensor entities in Home Assistant"
+description: "Devices like Sonoff Pow, TH10, TH16, and SC expose power, temperature, humidity, and other readings as Home Assistant sensor entities."
+---
+
+Several Sonoff devices report real-time measurements — power consumption, temperature, humidity, and air quality — alongside their on/off state. The component automatically creates a dedicated Home Assistant sensor entity for each measurement a device reports. You can use these sensor entities in dashboards, automations, and energy tracking just like any other HA sensor.
+
+## Sensor types
+
+The component defines the following sensor types in `sensor.py`. Each type has a unit of measurement and an icon:
+
+| Param in device data | Entity ID suffix | Unit | Icon |
+|---|---|---|---|
+| `power` | `power` | W | `mdi:flash-outline` |
+| `current` | `current` | A | `mdi:current-ac` |
+| `voltage` | `voltage` | V | `mdi:power-plug` |
+| `dusty` | `dusty` | µg/m3 | `mdi:select-inverse` |
+| `light` | `light` | lx | `mdi:car-parking-lights` |
+| `noise` | `noise` | Db | `mdi:surround-sound` |
+| `currentHumidity` or `humidity` | `humidity` | % | `mdi:water-percent` |
+| `currentTemperature` or `temperature` | `temperature` | °C | `mdi:thermometer` |
+
+## Entity naming
+
+Sensor entity IDs use this pattern:
+
+```text
+sensor.sonoff_<deviceid>_<sensor_type>
+```
+
+For example, a Sonoff Pow with device ID `abc123` produces:
+
+```text
+sensor.sonoff_abc123_power
+```
+
+A Sonoff TH16 with device ID `def456` produces:
+
+```text
+sensor.sonoff_def456_temperature
+sensor.sonoff_def456_humidity
+```
+
+## Which devices support which sensors
+
+| Device | Sensors |
+|---|---|
+| Sonoff Pow | power |
+| Sonoff Pow R2 | power, current, voltage |
+| Sonoff S31 | power, current, voltage |
+| Sonoff TH10 / TH16 | temperature, humidity |
+| Sonoff SC (retired) | dusty, light, noise, humidity, temperature |
+
+<Warning>
+Sonoff Pow R2 on firmware **3.3.0** reports **no sensor data**. The switch entity still works, but no power, current, or voltage sensors will be created. Downgrade firmware or wait for a fixed release if you need energy monitoring on Pow R2.
+</Warning>
+
+## How sensor discovery works
+
+At startup, the component iterates over every device's `params` object from the eWeLink cloud response and checks for the presence of each key in `SONOFF_SENSORS_MAP`. A sensor entity is created only when the key is present **and** its value is not `"unavailable"`:
+
+```python
+for sensor in SONOFF_SENSORS_MAP.keys():
+    if device['params'].get(sensor) and device['params'].get(sensor) != "unavailable":
+        entity = SonoffSensor(hass, device, sensor)
+        entities.append(entity)
+```
+
+This means a sensor entity will not appear if the device has never reported that measurement.
+
+<Info>
+Sensor entities are discovered once at startup. If a device starts reporting a new sensor type after HA has loaded — for example after a firmware update — restart HA to create the new entity.
+</Info>

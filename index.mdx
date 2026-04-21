@@ -1,97 +1,67 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "HASS Sonoff eWeLink: Sonoff devices in Home Assistant"
+description: "Integrate Sonoff and eWeLink smart devices into Home Assistant using stock firmware — no flashing required. Real-time WebSocket control."
 ---
 
-## Setting up
+Control your Sonoff and eWeLink smart devices directly from Home Assistant — without flashing custom firmware. This component connects to the eWeLink cloud API using WebSocket for real-time state updates, so your devices stay on original firmware while gaining full Home Assistant integration.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Copy the component files and add the integration to your Home Assistant setup.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Configuration" icon="gear" href="/configuration">
+    Set up your eWeLink credentials and tune scan intervals and region settings.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Compatibility" icon="list-check" href="/reference/compatibility">
+    Check if your Sonoff device model is supported by this component.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Troubleshooting" icon="wrench" href="/reference/troubleshooting">
+    Diagnose login failures, missing entities, and WebSocket connection issues.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## How it works
 
-Everything you need to create world-class documentation.
+The component authenticates with the eWeLink API using your account credentials, retrieves your device list, and opens a persistent WebSocket connection to receive real-time state updates. When you toggle a switch in Home Assistant, the change is sent immediately over WebSocket without waiting for the next poll cycle.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+<Steps>
+  <Step title="Copy component files">
+    Place the `sonoff/` folder into your Home Assistant `custom_components/` directory.
+  </Step>
+  <Step title="Add configuration">
+    Add the `sonoff:` block with your eWeLink username and password to `configuration.yaml`.
+  </Step>
+  <Step title="Restart Home Assistant">
+    Restart HA to load the component. Your Sonoff devices will appear as switch and sensor entities.
+  </Step>
+  <Step title="Control your devices">
+    Use the entities in automations, dashboards, or voice assistants just like any other HA device.
+  </Step>
+</Steps>
 
-## Need inspiration?
+## Key features
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<CardGroup cols={2}>
+  <Card title="No firmware flashing" icon="shield-check">
+    Devices stay on stock eWeLink firmware with cloud control fully intact.
+  </Card>
+  <Card title="Real-time WebSocket updates" icon="bolt">
+    State changes from any source — app, Alexa, Google Home — reflect instantly in HA.
+  </Card>
+  <Card title="Multi-outlet support" icon="plug">
+    Devices with 2, 3, or 4 channels each get their own independent HA switch entity.
+  </Card>
+  <Card title="Sensor integration" icon="gauge">
+    Power, voltage, current, temperature, and humidity readings surface as HA sensor entities.
+  </Card>
+  <Card title="Grace period" icon="clock">
+    Temporarily pause HA polling so you can log in via the mobile app without being signed out.
+  </Card>
+  <Card title="Multi-region support" icon="globe">
+    Connects to the correct eWeLink API region: EU, US, AS, or CN.
+  </Card>
+</CardGroup>
+
+<Note>
+  Always deactivate the Sonoff component before performing a firmware update. The auto-relogin function can sign you out of the eWeLink app mid-update.
+</Note>

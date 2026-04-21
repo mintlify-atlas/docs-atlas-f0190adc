@@ -1,0 +1,78 @@
+---
+title: "Install the Sonoff eWeLink Home Assistant component"
+description: "Copy the component files into your Home Assistant custom_components directory and prepare your setup for eWeLink cloud authentication."
+---
+
+Installation places three Python files into a `custom_components/sonoff/` directory inside your Home Assistant configuration folder. There is no package manager involved — you copy the files manually and restart Home Assistant. The component then loads automatically on startup and authenticates with the eWeLink cloud API.
+
+## Prerequisites
+
+Before you install, confirm you have:
+
+- **Home Assistant 0.88 or later** — the component uses the post-0.88 custom component directory structure
+- An **eWeLink account** with at least one registered device
+- The following Python dependencies available in your HA environment:
+  - `uuid` (standard library)
+  - `websocket-client==0.54.0`
+
+<Note>
+  Home Assistant managed installations (Supervisor / OS) bundle these dependencies. If you run HA Core in a Python virtual environment, install `websocket-client==0.54.0` manually with `pip`.
+</Note>
+
+## Installation steps
+
+<Steps>
+  <Step title="Download the component files">
+    Clone the repository or download it as a ZIP from GitHub:
+
+    ```bash
+    git clone https://github.com/peterbuga/HASS-sonoff-ewelink.git
+    ```
+
+    The files you need are inside the `sonoff/` directory of the repository.
+  </Step>
+
+  <Step title="Create the custom_components directory">
+    Inside your Home Assistant configuration directory (the folder that contains `configuration.yaml`), create the `custom_components/sonoff/` path if it does not already exist:
+
+    ```bash
+    mkdir -p /config/custom_components/sonoff
+    ```
+
+    Replace `/config` with the actual path to your HA configuration directory if it differs.
+  </Step>
+
+  <Step title="Copy the component files">
+    Copy the three Python files from the cloned repository into the directory you just created:
+
+    ```bash
+    cp HASS-sonoff-ewelink/sonoff/__init__.py /config/custom_components/sonoff/
+    cp HASS-sonoff-ewelink/sonoff/switch.py   /config/custom_components/sonoff/
+    cp HASS-sonoff-ewelink/sonoff/sensor.py   /config/custom_components/sonoff/
+    ```
+  </Step>
+
+  <Step title="Verify the directory structure">
+    Confirm the files are in place. Your configuration directory should contain:
+
+    ```text
+    custom_components
+    └── sonoff
+        └── __init__.py
+        └── switch.py
+        └── sensor.py
+    ```
+
+    If any file is missing, the component will fail to load on startup.
+  </Step>
+</Steps>
+
+<Note>
+  Home Assistant 0.88 introduced the `custom_components/<name>/` directory structure with `__init__.py` as the component entry point. Earlier versions used a flat layout. This component requires 0.88 or later.
+</Note>
+
+## Next step
+
+<Card title="Configure the component" icon="sliders" href="/configuration">
+  Add your eWeLink credentials and optional settings to `configuration.yaml` to complete setup.
+</Card>

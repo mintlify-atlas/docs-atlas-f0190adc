@@ -1,0 +1,100 @@
+---
+title: "Using multi-outlet Sonoff devices in Home Assistant"
+description: "Devices with 2, 3, or 4 channels each get their own HA switch entity. Learn how outlets are named and how to control individual channels."
+---
+
+When a Sonoff device has more than one outlet or switch channel, the component creates a separate Home Assistant switch entity for each channel. This means you can control every outlet independently — turn on one channel while leaving others untouched — using the full range of HA automations, scripts, and dashboards.
+
+## How entities are named
+
+For a device with multiple outlets, entity IDs follow this pattern (with the default `entity_prefix: True` setting):
+
+```text
+switch.sonoff_<deviceid>_1
+switch.sonoff_<deviceid>_2
+switch.sonoff_<deviceid>_3
+switch.sonoff_<deviceid>_4
+```
+
+The channel number suffix starts at `1`. For example, a 4-channel device with device ID `1000abcd` produces:
+
+```text
+switch.sonoff_1000abcd_1
+switch.sonoff_1000abcd_2
+switch.sonoff_1000abcd_3
+switch.sonoff_1000abcd_4
+```
+
+If you have set `entity_prefix: False` in your configuration, the `sonoff_` prefix is omitted: `switch.<deviceid>_1`, `switch.<deviceid>_2`, and so on.
+
+## Custom channel names from the eWeLink app
+
+If you have named your channels in the eWeLink mobile app, those names are stored in the device's `tags.ck_channel_name` field and used as the entity's friendly name. For example, if your 4-channel device is a ceiling fan named "Living Room Fan" with channels named "Light", "Speed 1", "Speed 2", and "Speed 3", HA will display:
+
+```text
+Living Room Fan - Light
+Living Room Fan - Speed 1
+Living Room Fan - Speed 2
+Living Room Fan - Speed 3
+```
+
+The naming logic from `switch.py` works as follows:
+
+```python
+if outlet is None:
+    self._name = device['name']
+
+else:
+    self._attributes['outlet'] = outlet
+
+    if 'tags' in device and 'ck_channel_name' in device['tags']:
+        if str(outlet) in device['tags']['ck_channel_name'].keys() and \
+            device['tags']['ck_channel_name'][str(outlet)]:
+            self._name = '{} - {}'.format(device['name'], device['tags']['ck_channel_name'][str(outlet)])
+
+            self._attributes['outlet_name'] = device['tags']['ck_channel_name'][str(outlet)]
+        else:
+            self._name = '{} {}'.format(device['name'], ('CH %s' % str(outlet+1)) )
+    else:
+        self._name = '{} {}'.format(device['name'], ('CH %s' % str(outlet+1)) )
+```
+
+When no custom channel name is set, the fallback name is `<device name> CH <number>` (e.g., "Living Room Fan CH 1").
+
+## Supported multi-outlet device UIIDs
+
+The component maps each device's `uiid` (UI ID reported by the eWeLink cloud) to a type name, then maps that type name to an outlet count. The following types support multiple outlets:
+
+| UIID | Type name | Outlets |
+|------|-----------|---------|
+| 2 | `SOCKET_2` | 2 |
+| 3 | `SOCKET_3` | 3 |
+| 4 | `SOCKET_4` | 4 |
+| 7 | `SWITCH_2` | 2 |
+| 8 | `SWITCH_3` | 3 |
+| 9 | `SWITCH_4` | 4 |
+| 29 | `GSM_SOCKET_2` | 2 |
+| 30 | `GSM_SOCKET_3` | 3 |
+| 31 | `GSM_SOCKET_4` | 4 |
+| 41 | `CUN_YOU_DOOR` | 4 |
+
+Single-outlet types (UIID 1, 5, 6, 14, 15, 24, 27, 32, etc.) produce one switch entity without a channel suffix.
+
+## iFan02 and iFan03
+
+The Sonoff iFan02 and iFan03 ceiling fan controllers are a special case. Although they use the `FAN_LIGHT` type (UIID 34), the component falls back to reading the `switches` array directly from the device params and creates **4 switch entities**:
+
+- Channel 1 — light
+- Channel 2 — fan speed 1 (low)
+- Channel 3 — fan speed 2 (medium)
+- Channel 4 — fan speed 3 (high)
+
+<Note>
+Only one fan speed should be active at a time. The eWeLink app enforces this, but HA does not — use an automation or script to turn off the other speed switches when switching speeds.
+</Note>
+
+## Rename channels in the eWeLink app
+
+<Tip>
+Open the eWeLink app, go to your device's settings, and name each channel before adding the component to HA. The component reads those names at startup and uses them as friendly names in HA. If you rename channels after setup, restart HA to pick up the new names.
+</Tip>
